@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GJ Local AI</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #e5e7eb;
+      height: 100vh;
+      display: flex;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      background: #020617;
+      border-right: 1px solid #1e293b;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar h2 {
+      font-size: 16px;
+      margin: 0 0 10px;
+      text-align: center;
+    }
+
+    .new-chat {
+      background: #2563eb;
+      border: none;
+      color: white;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .new-chat:hover { background: #1d4ed8; }
+
+    .history {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    .history-item {
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #020617;
+      margin-bottom: 6px;
+      border: 1px solid #1e293b;
+    }
+
+    .history-item:hover { background: #020617cc; }
+
+    /* Chat area */
+    .chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 900px;
+      margin: auto;
+      height: 100%;
+    }
+
+    .header {
+      padding: 14px;
+      text-align: center;
+      font-weight: 600;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .msg {
+      max-width: 70%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+
+    .user {
+      background: #2563eb;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+
+    .assistant {
+      background: #020617;
+      border: 1px solid #1e293b;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+
+    .input-area {
+      padding: 15px;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-area input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .input-area button {
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      background: #22c55e;
+      font-weight: 600;
+    }
+
+    .input-area button:hover { background: #16a34a; }
+
+    .typing {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <h2>GJ Local AI</h2>
+    <button class="new-chat" onclick="newChat()">+ New Chat</button>
+    <div class="history" id="history"></div>
+  </div>
+
+  <div class="chat-container">
+    <div class="header">Local Ollama Chat (gemma3:1b)</div>
+    <div class="messages" id="messages"></div>
+
+    <div class="input-area">
+      <input id="input" placeholder="Type your message..." />
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+<script>
+let chats = [];
+let currentChat = [];
+
+const messagesDiv = document.getElementById("messages");
+const input = document.getElementById("input");
+const historyDiv = document.getElementById("history");
+
+function renderMessages() {
+  messagesDiv.innerHTML = "";
+  currentChat.forEach(m => {
+    const div = document.createElement("div");
+    div.className = `msg ${m.role}`;
+    div.textContent = m.content;
+    messagesDiv.appendChild(div);
+  });
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+function renderHistory() {
+  historyDiv.innerHTML = "";
+  chats.forEach((chat, i) => {
+    const div = document.createElement("div");
+    div.className = "history-item";
+    div.textContent = chat[0]?.content.slice(0, 30) || "New Chat";
+    div.onclick = () => {
+      currentChat = chat;
+      renderMessages();
+    };
+    historyDiv.appendChild(div);
+  });
+}
+
+function newChat() {
+  if (currentChat.length) chats.push([...currentChat]);
+  currentChat = [];
+  renderMessages();
+  renderHistory();
+}
+
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = "";
+  currentChat.push({ role: "user", content: text });
+  renderMessages();
+
+  const aiMsg = { role: "assistant", content: "" };
+  currentChat.push(aiMsg);
+  renderMessages();
+
+  const response = await fetch("http://localhost:3000/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: currentChat })
+  });
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    aiMsg.content += decoder.decode(value);
+    renderMessages();
+  }
+}
+
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter") sendMessage();
+});
+</script>
+</body>
+</html>
