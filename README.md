@@ -1,3 +1,5 @@
+Gomez, Justin L. | Latonero, Kenneth A. | Mandane, Ivan Cris B. | Bania, Lorence - BSIT3A 
+
 install ollama and pull gemma3:1b 
 
 -- ollama pull gemma3:1b
