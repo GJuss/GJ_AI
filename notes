@@ -21,7 +21,3 @@ if have an issue try
 then run again the server.py 
 
 -- python -m uvicorn server:app --reload --port 3000
-
-run the frontend
-
--- open index.html in a browser | install Live server extension for VSCode and run it
